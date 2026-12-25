@@ -1,0 +1,11 @@
+import fs from 'node:fs/promises';
+import {build} from 'esbuild';
+const read=p=>fs.readFile(p,'utf8');
+const [template,style,app,upgrade]=await Promise.all(['template.html','style.css','app.js','upgrade.js'].map(read));
+const fx=(await fs.readFile('firework.wav')).toString('base64');
+const merged=app.replace(/\}\)\(\);\s*$/,()=>upgrade+'\n})();').replace('__FIRE_AUDIO__',fx);new Function(merged);
+const sceneBundle=await build({entryPoints:['scene.js'],bundle:true,write:false,minify:true,format:'iife',target:'es2020',legalComments:'inline'});
+const scene=sceneBundle.outputFiles[0].text;
+const data={version:4,id:'starlit-studio-v3',title:'Merry Christmas.',wish:'把平凡的日子，缀成闪光的回忆。\n愿你所愿，皆有星光回应。',from:'with love, always.',photos:[],localWishes:[],invites:true,siteOrigin:'',settings:{volume:.45}};
+const page=template.replace('/*__STYLES__*/',()=>style).replace('/*__DATA__*/',()=>JSON.stringify(data).replace(/</g,'\\u003c')).replace('/*__SCENE__*/',()=>scene.replace(/<\/script/gi,'<\\/script')).replace('/*__APP__*/',()=>merged.replace(/<\/script/gi,'<\\/script'));
+await fs.writeFile('index.html',page);
